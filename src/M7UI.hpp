@@ -365,12 +365,9 @@ protected:
     CCPoint m_tStart, m_bStart;
     bool m_dragged = false;
 
-    bool init() {
+        bool init() override {
         if (!CCLayer::init()) return false;
-        this->setTouchMode(kCCTouchesOneByOne);
         this->setTouchEnabled(true);
-        this->setTouchPriority(-512);
-        this->setSwallowsTouches(true); // Impede que o cubo pule ao clicar ou arrastar!
 
         m_spr = CircleButtonSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png", 1.f, CircleBaseColor::DarkPurple, CircleBaseSize::Small);
         m_spr->setCascadeOpacityEnabled(true);
@@ -383,6 +380,11 @@ protected:
         this->addChild(m_spr);
         return true;
     }
+
+    void registerWithTouchDispatcher() override {
+        CCTouchDispatcher::sharedDispatcher()->addTargetedDelegate(this, -512, true);
+    }
+
 
     bool ccTouchBegan(CCTouch* t, CCEvent*) override {
         if (!m_spr || !m_spr->isVisible()) return false;
