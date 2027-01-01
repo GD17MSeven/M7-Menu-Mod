@@ -2,7 +2,6 @@
 #include "M7Data.hpp"
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
-#include <Geode/utils/file.hpp>
 
 class M7ModMenu : public geode::Popup {
 protected:
