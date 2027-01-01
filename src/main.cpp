@@ -21,7 +21,7 @@ void addStat(const char* id, int add) {
     if (auto gsm = GameStatsManager::sharedState()) {
         int val = std::max(0, gsm->getStat(id) + add);
         gsm->setStat(id, val);
-        if (auto gm = GameManager::sharedState()) gm->save();
+        if (auto gm = GameManager::sharedState()) gm->save(true);
         FMODAudioEngine::sharedEngine()->playEffect("buyItem01.ogg");
         Notification::create(fmt::format("Updated: {}", val), NotificationIcon::Success)->show();
     }
