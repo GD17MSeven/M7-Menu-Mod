@@ -194,14 +194,162 @@ protected:
             clearImgBtn->setPosition({340.f, 62.f});
             m_boxMenu->addChild(clearImgBtn);
             return;
+                    }
+
+        auto const& allOpts = m7Options(m_tab);
+        std::vector<OptItem> filtered;
+        std::string q = toLowerStr(m_search);
+        for (auto const& o : allOpts) {
+            if (q.empty() || toLowerStr(o.name).find(q) != std::string::npos) filtered.push_back(o);
         }
-            m_spr->setOpacity(240); m_spr->setScale(1.1f);
-            return true;
+
+        int maxPages = std::max(1, ((int)filtered.size() + perPage - 1) / perPage);
+        m_page = std::clamp(m_page, 0, maxPages - 1);
+        if (m_pageLbl) m_pageLbl->setString(fmt::format("Page {}/{}", m_page + 1, maxPages).c_str());
+
+        int start = m_page * perPage;
+        int end = std::min((int)filtered.size(), start + perPage);
+
+        for (int idx = start; idx < end; idx++) {
+            float y = 178.f - (idx - start) * 24.f;
+            auto const& o = filtered[idx];
+
+            auto l = CCLabelBMFont::create(o.name.c_str(), "bigFont.fnt");
+            l->setScale(0.30f); l->setAnchorPoint({0.f, 0.5f}); l->setPosition({leftX, y});
+            m_boxLayer->addChild(l);
+
+            auto t = CCMenuItemToggler::createWithStandardSprites(this, menu_selector(M7ModMenu::onToggle), 0.52f);
+            t->setID(o.id); t->toggle(m7B(o.id, o.defVal)); t->setPosition({rightX, y});
+            m_boxMenu->addChild(t);
         }
-        return false;
+
+        if (m_tab == 0) {
+            auto spB = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create(fmt::format("Speed: {:.2f}x", m7Spd()).c_str(), 90, true, "goldFont.fnt", "GJ_button_05.png", 17.f, 0.34f),
+                this, menu_selector(M7ModMenu::onSpeed)
+            );
+            spB->setPosition({centerX, 38.f});
+            m_boxMenu->addChild(spB);
+        }
     }
 
-    class M7FloatingBtn : public CCLayer {
+    bool init() override {
+        if (!Popup::init(456.f, 276.f, "square02_001.png")) return false;
+        auto sz = m_mainLayer->getContentSize();
+
+        auto border = CCScale9Sprite::create("GJ_square07.png");
+        border->setContentSize(sz); border->setPosition(sz / 2);
+        m_mainLayer->addChild(border, 10);
+
+        m_headerBar = CCScale9Sprite::create("square02_001.png");
+        m_headerBar->setContentSize({sz.width - 16.f, 24.f});
+        m_headerBar->setPosition({sz.width / 2, sz.height - 19.f});
+        m_mainLayer->addChild(m_headerBar);
+
+        m_titleLbl = CCLabelBMFont::create("M7 MOD MENU", "bigFont.fnt");
+        m_titleLbl->setScale(0.40f); m_titleLbl->setPosition({sz.width / 2, sz.height - 19.f});
+        m_mainLayer->addChild(m_titleLbl);
+
+        m_sidePanel = CCScale9Sprite::create("square02_001.png");
+        m_sidePanel->setContentSize({106.f, 228.f}); m_sidePanel->setPosition({62.f, 124.f});
+        m_mainLayer->addChild(m_sidePanel);
+
+        m_rightPanel = CCScale9Sprite::create("square02_001.png");
+        m_rightPanel->setContentSize({322.f, 228.f}); m_rightPanel->setPosition({285.f, 124.f});
+        m_mainLayer->addChild(m_rightPanel);
+        auto sideMenu = CCMenu::create();
+        sideMenu->setPosition({0.f, 0.f});
+        m_mainLayer->addChild(sideMenu);
+
+        std::vector<const char*> tNames = {"Gameplay", "Visual", "Creator", "Labels", "Orbs, Moons...", "Theme"};
+        for (int i = 0; i < 6; i++) {
+            float btnY = sz.height - 54.f - i * 35.f;
+            auto bg = CCScale9Sprite::create("square02_001.png");
+            bg->setContentSize({96.f, 29.f});
+            m_tabBgs.push_back(bg);
+
+            auto btn = CCMenuItemSpriteExtra::create(bg, this, menu_selector(M7ModMenu::onTab));
+            btn->setTag(i); btn->setPosition({62.f, btnY});
+            sideMenu->addChild(btn);
+
+            auto lbl = CCLabelBMFont::create(tNames[i], "bigFont.fnt");
+            lbl->setScale(i == 4 ? 0.22f : 0.30f);
+            if (i == 4) lbl->setColor({255, 245, 70});
+            lbl->setPosition({62.f, btnY});
+            m_mainLayer->addChild(lbl, 5);
+        }
+
+        auto prevBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("<", 26, true, "goldFont.fnt", "GJ_button_04.png", 18.f, 0.4f), this, menu_selector(M7ModMenu::onPrevPage));
+        prevBtn->setPosition({155.f, 20.f}); sideMenu->addChild(prevBtn);
+
+        auto nextBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create(">", 26, true, "goldFont.fnt", "GJ_button_04.png", 18.f, 0.4f), this, menu_selector(M7ModMenu::onNextPage));
+        nextBtn->setPosition({415.f, 20.f}); sideMenu->addChild(nextBtn);
+
+        m_pageLbl = CCLabelBMFont::create("Page 1/5", "goldFont.fnt");
+        m_pageLbl->setScale(0.38f); m_pageLbl->setPosition({285.f, 20.f});
+        m_mainLayer->addChild(m_pageLbl);
+
+        m_searchInput = TextInput::create(306.f, "Search mods...");
+        m_searchInput->setScale(0.82f); m_searchInput->setPosition({285.f, 214.f});
+        m_searchInput->setCallback([this](std::string const& txt) { m_search = txt; m_page = 0; rebuildContent(); });
+        m_mainLayer->addChild(m_searchInput);
+
+        m_numInput = TextInput::create(306.f, "Type exact number (e.g. 50000)...");
+        m_numInput->setFilter("0123456789"); m_numInput->setString("1000");
+        m_numInput->setScale(0.82f); m_numInput->setPosition({285.f, 214.f});
+        m_numInput->setCallback([this](std::string const& txt) { m_statAmount = txt.empty() ? "0" : txt; });
+        m_mainLayer->addChild(m_numInput);
+
+        m_boxLayer = CCLayer::create(); m_mainLayer->addChild(m_boxLayer);
+        m_boxMenu = CCMenu::create(); m_boxMenu->setPosition({0.f, 0.f}); m_mainLayer->addChild(m_boxMenu);
+
+        applyThemeVisuals();
+        rebuildContent();
+        return true;
+    }
+
+    int parseInputAmount() { try { return std::max(0, std::stoi(m_statAmount)); } catch (...) { return 0; } }
+    void onTab(CCObject* s) { m_tab = s->getTag(); m_page = 0; rebuildContent(); }
+    void onPrevPage(CCObject*) { if (m_page > 0) { m_page--; rebuildContent(); } }
+    void onNextPage(CCObject*) { m_page++; rebuildContent(); }
+    void onToggle(CCObject* s) { auto t = static_cast<CCMenuItemToggler*>(s); m7SetB(t->getID(), !t->isToggled()); }
+    void onSetExactStat(CCObject* s) {
+        auto b = static_cast<CCMenuItemSpriteExtra*>(s);
+        if (auto gsm = GameStatsManager::sharedState()) {
+            int val = parseInputAmount(); gsm->setStat(b->getID().c_str(), val);
+            if (auto gm = GameManager::sharedState()) gm->save(true);
+            FMODAudioEngine::sharedEngine()->playEffect("buyItem01.ogg");
+            Notification::create(fmt::format("Set exact value: {}", val), NotificationIcon::Success)->show();
+        }
+        rebuildContent();
+    }
+    void onAddExactStat(CCObject* s) { auto b = static_cast<CCMenuItemSpriteExtra*>(s); m7ModStat(b->getID(), parseInputAmount()); rebuildContent(); }
+    void onPickTheme(CCObject* s) { m7SetTheme(s->getTag()); applyThemeVisuals(); rebuildContent(); }
+    void onCycleOpacity(CCObject*) {
+        std::vector<int> ops = {245, 210, 175, 130, 85, 50};
+        int cur = m7Opacity(), nxt = 175;
+        for (int i = 0; i < 6; i++) if (std::abs(cur - ops[i]) < 15) { nxt = ops[(i + 1) % 6]; break; }
+        m7SetOpacity(nxt); applyThemeVisuals(); rebuildContent();
+    }
+    void onChooseImage(CCObject*) { m7SetBgImg("m7_bg.png"); applyThemeVisuals(); Notification::create("Loaded m7_bg.png!", NotificationIcon::Info)->show(); }
+    void onClearImage(CCObject*) { m7SetBgImg(""); applyThemeVisuals(); }
+    void onSpeed(CCObject*) {
+        std::vector<float> sp = {1.f, 0.25f, 0.5f, 0.75f, 1.25f, 1.5f, 2.f, 3.f};
+        float c = m7Spd(), n = 1.f;
+        for (int i = 0; i < 8; i++) if (std::abs(c - sp[i]) < 0.05f) { n = sp[(i + 1) % 8]; break; }
+        m7SetSpd(n); CCDirector::sharedDirector()->getScheduler()->setTimeScale(n); rebuildContent();
+    }
+
+public:
+    static M7ModMenu* create() {
+        auto r = new M7ModMenu();
+        if (r && r->init()) { r->autorelease(); return r; }
+        delete r;
+        return nullptr;
+    }
+};
+
+           class M7FloatingBtn : public CCLayer {
 protected:
     CircleButtonSprite* m_spr = nullptr;
     CCPoint m_tStart;
