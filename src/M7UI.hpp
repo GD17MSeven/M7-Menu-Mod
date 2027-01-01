@@ -201,6 +201,42 @@ protected:
         return false;
     }
 
+    class M7FloatingBtn : public CCLayer {
+protected:
+    CircleButtonSprite* m_spr = nullptr;
+    CCPoint m_tStart;
+    CCPoint m_bStart;
+    bool m_dragged = false;
+
+    bool init() override {
+        if (!CCLayer::init()) return false;
+        this->setTouchEnabled(true);
+        m_spr = CircleButtonSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png", 1.f, CircleBaseColor::DarkPurple, CircleBaseSize::Small);
+        m_spr->setCascadeOpacityEnabled(true);
+        m_spr->setOpacity(125);
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        float x = Mod::get()->getSavedValue<float>("fbtn_x", 26.f);
+        float y = Mod::get()->getSavedValue<float>("fbtn_y", win.height * 0.5f);
+        m_spr->setPosition({std::clamp(x, 18.f, win.width - 18.f), std::clamp(y, 18.f, win.height - 18.f)});
+        this->addChild(m_spr);
+        return true;
+    }
+
+    void registerWithTouchDispatcher() override {
+        CCTouchDispatcher::get()->addTargetedDelegate(this, -512, true);
+    }
+
+    bool ccTouchBegan(CCTouch* t, CCEvent*) override {
+        if (!m_spr || !m_spr->isVisible()) return false;
+        CCPoint p = t->getLocation();
+        if (m_spr->getPosition().getDistance(p) <= 22.f) {
+            m_tStart = p; m_bStart = m_spr->getPosition(); m_dragged = false;
+            m_spr->setOpacity(240); m_spr->setScale(1.1f);
+            return true;
+        }
+        return false;
+    }
+
     void ccTouchMoved(CCTouch* t, CCEvent*) override {
         CCPoint p = t->getLocation();
         if (!m_dragged && p.getDistance(m_tStart) > 5.f) m_dragged = true;
@@ -232,3 +268,4 @@ public:
         return nullptr;
     }
 };
+
