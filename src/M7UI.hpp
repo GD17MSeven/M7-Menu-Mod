@@ -381,9 +381,10 @@ protected:
         return true;
     }
 
-    void registerWithTouchDispatcher() override {
-        CCTouchDispatcher::sharedDispatcher()->addTargetedDelegate(this, -512, true);
-    }
+void registerWithTouchDispatcher() override {
+    CCTouchDispatcher::get()->addTargetedDelegate(this, -512, true);
+}
+
 
 
     bool ccTouchBegan(CCTouch* t, CCEvent*) override {
