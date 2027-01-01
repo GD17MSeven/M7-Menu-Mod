@@ -277,24 +277,12 @@ protected:
         for (int i = 0; i < 6; i++) if (std::abs(cur - ops[i]) < 15) { nxt = ops[(i + 1) % 6]; break; }
         m7SetOpacity(nxt); applyThemeVisuals(); rebuildList();
     }
-    void onChooseImage(CCObject*) {
-    file::FilePickOptions opts;
-    opts.filters.push_back({"Images", {"*.png", "*.jpg", "*.jpeg"}});
-    file::pick(file::PickMode::OpenFile, opts).listen([](auto res) {
-        if (res.isOk()) {
-            auto val = res.unwrap();
-            if constexpr (requires { val.has_value(); }) {
-                if (val.has_value()) {
-                    m7SetBgImg(geode::utils::string::pathToString(*val));
-                    Notification::create("Background saved! Reopen menu to see.", NotificationIcon::Success)->show();
-                }
-            } else {
-                m7SetBgImg(geode::utils::string::pathToString(val));
-                Notification::create("Background saved! Reopen menu to see.", NotificationIcon::Success)->show();
-            }
-        }
-    });
-}
+        void onChooseImage(CCObject*) {
+        m7SetBgImg("m7_bg.png");
+        applyThemeVisuals();
+        Notification::create("Loaded m7_bg.png from GD folder!", NotificationIcon::Info)->show();
+    }
+
 
     void onClearImage(CCObject*) { m7SetBgImg(""); applyThemeVisuals(); }
     void onSpeed(CCObject*) {
