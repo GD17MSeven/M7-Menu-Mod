@@ -280,15 +280,23 @@ protected:
         m7SetOpacity(nxt); applyThemeVisuals(); rebuildList();
     }
     void onChooseImage(CCObject*) {
-        file::FilePickOptions opts;
-        opts.filters.push_back({"Images", {"*.png", "*.jpg", "*.jpeg"}});
-        m_pickListener.spawn(file::pick(file::PickMode::OpenFile, opts), [this](Result<std::optional<std::filesystem::path>> res) {
-            if (res.isOk() && res.unwrap().has_value()) {
-                m7SetBgImg(res.unwrap()->string());
+    file::FilePickOptions opts;
+    opts.filters.push_back({"Images", {"*.png", "*.jpg", "*.jpeg"}});
+    m_pickListener.spawn(
+        file::pick(file::PickMode::OpenFile, opts),
+        [this](auto res) {
+            if (res.isOk()) {
+                auto val = res.unwrap();
+                if constexpr (requires { val.has_value(); }) {
+                    if (val.has_value()) m7SetBgImg(geode::utils::string::pathToString(*val));
+                } else {
+                    m7SetBgImg(geode::utils::string::pathToString(val));
+                }
                 applyThemeVisuals();
             }
-        });
-    }
+        }
+    );
+}
     void onClearImage(CCObject*) { m7SetBgImg(""); applyThemeVisuals(); }
     void onSpeed(CCObject*) {
         std::vector<float> sp = {1.f, 0.25f, 0.5f, 0.75f, 1.25f, 1.5f, 2.f, 3.f};
